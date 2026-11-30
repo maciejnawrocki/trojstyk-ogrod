@@ -25,9 +25,10 @@ const {felicje191GroundRing,stodola191GroundRing}=runInNewContext(
  section('const stodola191GroundRing=','for(const [id,geometry] of Object.entries(neighbors.parcels)')+
  '\n({felicje191GroundRing,stodola191GroundRing})',{model191,stodola191,FELICJE4_SPEC,createFelicje4Frame});
 const driveway=neighbors.surfaces.find(item=>item.parcel==='191'&&item.kind==='driveway');
-const {stodola191DrivewayPts,yaris191StodolaPose}=runInNewContext(
- section('  const sToW=',' }else{')+'\n;({stodola191DrivewayPts,yaris191StodolaPose})',
- {iconPlanPoint,stodola191,neighbors,item:driveway,surface:()=>({userData:{}})});
+const {stodola191DrivewayPts,yaris191StodolaPose,terrace191Mesh,terrace191StodolaMesh,terrace191StodolaRing}=runInNewContext(
+ section('let driveway191FelicjeMesh=','region(plot.terrace,')+
+ '\n({stodola191DrivewayPts,yaris191StodolaPose,terrace191Mesh,terrace191StodolaMesh,terrace191StodolaRing})',
+ {iconPlanPoint,stodola191,neighbors,region(){},surface:()=>new THREE.Group()});
 
 test('the rotated Stodoła has eight clear sightlines through the finished attic lining',()=>{
  interior.group.updateMatrixWorld(true);
@@ -80,7 +81,7 @@ test('design changes keep the selector, house navigation, shelter and terrace in
   context[id]=group();
  }
  const setup=section('const interiorsWith191=','depthGuard=createOrbitDepthGuard')+
-  section('const felicjeTerraceMaterial=','choose191Design.addEventListener')+
+  section('let active191Design;','choose191Design.addEventListener')+
   '\n({set191Design,insideHome:point=>insideHouseFloor(walkableInteriors,point)})';
  const {set191Design,insideHome}=runInNewContext(setup,context);
  const main=felicje.frame.toWorld(7.5,7.5),porch=felicje.frame.toWorld(6.0,15.0);
@@ -155,19 +156,24 @@ test('each driveway reaches its garage and road edge with room for the Yaris',()
  }
 });
 
-test('lawn tufts stay clear of the active house and driveway',async()=>{
+test('lawn tufts stay clear of the active house, driveway and terrace',async()=>{
  const {createLawnDetail}=await load(await read('../src/model/lawn-detail.js'));
  const {felicje191Lawn,stodola191Lawn,stodola191DrivewayRing}=runInNewContext(
   section('const lawnDetails=createLawnDetail','const newTrees=')+'\n({felicje191Lawn,stodola191Lawn,stodola191DrivewayRing})',
   {THREE,createLawnDetail,plantingContext:garden,neighbors,plot:site.variants.find(p=>p.id==='aktualny'),
-   lawnExclusions:[],felicje191GroundRing,stodola191GroundRing,stodola191DrivewayPts,scene:new THREE.Scene()});
- for(const [group,footprint,apron] of [[felicje191Lawn,felicje191GroundRing,driveway.geometry.coordinates[0]],
-  [stodola191Lawn,stodola191GroundRing,stodola191DrivewayRing]]){
+   lawnExclusions:[],felicje191GroundRing,stodola191GroundRing,stodola191DrivewayPts,terrace191StodolaRing,scene:new THREE.Scene()});
+ const originalTerrace=neighbors.surfaces.find(item=>item.parcel==='191'&&item.kind==='terrace').geometry.coordinates[0];
+ const area=Math.abs(THREE.ShapeUtils.area(terrace191StodolaRing.map(([x,y])=>new THREE.Vector2(x,y))));
+ assert.ok(Math.abs(area-47.142)<.001,'The L-shaped terrace covers 47.142 m²');
+ assert.equal(terrace191StodolaMesh.name,'surface-travertine');
+ for(const [group,footprint,apron,terrace] of [
+  [felicje191Lawn,felicje191GroundRing,driveway.geometry.coordinates[0],originalTerrace],
+  [stodola191Lawn,stodola191GroundRing,stodola191DrivewayRing,terrace191StodolaRing]]) {
   assert.ok(group.children.length);
   const transform=new THREE.Matrix4();
   for(const tile of group.children)for(let i=0;i<tile.count;i++){
    tile.getMatrixAt(i,transform);const point=transform.elements.slice(12,14);
-   assert.ok(!inside(point,footprint)&&!inside(point,apron));
+   assert.ok(!inside(point,footprint)&&!inside(point,apron)&&!inside(point,terrace));
   }
  }
 });
